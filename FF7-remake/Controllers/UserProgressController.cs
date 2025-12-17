@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FF7_remake.Controllers;
 [ApiController]
+[Route("api/[controller]")]
 public class UserProgressController : ControllerBase
 {
     private readonly IUserProgressService _progressService;

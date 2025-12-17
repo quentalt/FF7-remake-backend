@@ -1,9 +1,11 @@
 using FF7_remake.DTOs;
 using FF7_remake.Services;
 using Microsoft.AspNetCore.Mvc;
-namespace FF7_remake.Controllers;
-[ApiController]
 
+namespace FF7_remake.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
 public class QuizzesController : ControllerBase
 {
     private readonly IQuizService _quizService;
@@ -22,60 +24,51 @@ public class QuizzesController : ControllerBase
             return Ok(new ApiResponse<List<QuizDto>>
             {
                 Success = true,
-                Message = " Quizzes retrieved successfully",
+                Message = "Quizzes retrieved successfully",
                 Data = quizzes
-
             });
-
         }
         catch (Exception ex)
         {
             return StatusCode(500, new ApiResponse<List<QuizDto>>
             {
                 Success = false,
-                Message = "An error occured while retrieving quizzes",
+                Message = "An error occurred while retrieving quizzes",
                 Errors = [ex.Message]
             });
         }
     }
 
-    [HttpGet]
+    [HttpGet("{id}")]
     public async Task<ActionResult<ApiResponse<QuizDto>>> GetQuiz(int id)
     {
         try
         {
-            var quizzes = await _quizService.GetQuizByIdAsync(id);
-            if (quizzes == null)
+            var quiz = await _quizService.GetQuizByIdAsync(id);
+            if (quiz == null)
             {
                 return NotFound(new ApiResponse<QuizDto>
                 {
                     Success = false,
-                    Message = "Quiz not found",
-
+                    Message = "Quiz not found"
                 });
-                
             }
 
             return Ok(new ApiResponse<QuizDto>
-                {
-                    Success = true,
-                    Message = " Quiz retrieved successfully",
-                    Data = quizzes
-                }
-            );
-
-
-
+            {
+                Success = true,
+                Message = "Quiz retrieved successfully",
+                Data = quiz
+            });
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<QuizDto>>
+            return StatusCode(500, new ApiResponse<QuizDto>
             {
                 Success = false,
-                Message = "An error occured while retrieving the quiz",
+                Message = "An error occurred while retrieving the quiz",
                 Errors = [ex.Message]
             });
-           
         }
     }
 
@@ -85,23 +78,21 @@ public class QuizzesController : ControllerBase
         try
         {
             var quiz = await _quizService.CreateQuizDtoAsync(createQuizDto);
-            return CreatedAtAction(nameof(GetQuiz),routeValues: new { id = quiz.QuizId }, new ApiResponse<QuizDto>
-
+            return CreatedAtAction(nameof(GetQuiz), new { id = quiz.QuizId }, new ApiResponse<QuizDto>
             {
                 Success = true,
                 Message = "Quiz created successfully",
                 Data = quiz
             });
-
         }
         catch (Exception ex)
         {
-           return StatusCode(500, new ApiResponse <QuizDto>
-           {
-               Success = false,
-               Message = "An error occured while creating the quiz",
-               Errors = [ex.Message]
-           });
+            return StatusCode(500, new ApiResponse<QuizDto>
+            {
+                Success = false,
+                Message = "An error occurred while creating the quiz",
+                Errors = [ex.Message]
+            });
         }
     }
 
@@ -116,37 +107,30 @@ public class QuizzesController : ControllerBase
                 return NotFound(new ApiResponse<QuizDto>
                 {
                     Success = false,
-                    Message = "Quiz not found",
-
+                    Message = "Quiz not found"
                 });
-                
             }
 
             return Ok(new ApiResponse<QuizDto>
-                {
-                    Success = true,
-                    Message = " Quiz updated successfully",
-                    Data = quiz
-                }
-            );
-
-
-
+            {
+                Success = true,
+                Message = "Quiz updated successfully",
+                Data = quiz
+            });
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<QuizDto>>
+            return StatusCode(500, new ApiResponse<QuizDto>
             {
                 Success = false,
-                Message = "An error occured while updating the quiz",
+                Message = "An error occurred while updating the quiz",
                 Errors = [ex.Message]
             });
-           
         }
     }
 
     [HttpDelete("{id}")]
-    public async Task<ActionResult<ApiResponse<QuizDto>>> DeleteQuiz(int id)
+    public async Task<ActionResult<ApiResponse<bool>>> DeleteQuiz(int id)
     {
         try
         {
@@ -158,76 +142,49 @@ public class QuizzesController : ControllerBase
                     Success = false,
                     Message = "Quiz not found",
                     Data = false
-
                 });
-                
             }
 
             return Ok(new ApiResponse<bool>
-                {
-                    Success = true,
-                    Message = " Quiz deleted successfully",
-                    Data = quiz
-                }
-            );
-
-
-
+            {
+                Success = true,
+                Message = "Quiz deleted successfully",
+                Data = true
+            });
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new ApiResponse<List<bool>>
+            return StatusCode(500, new ApiResponse<bool>
             {
                 Success = false,
-                Message = "An error occured while deleting the quiz",
+                Message = "An error occurred while deleting the quiz",
                 Errors = [ex.Message]
             });
-           
         }
     }
 
-    [HttpGet]
-
-    public async Task<ActionResult<ApiResponse<List<QuizDto>>>> AnswerQuiz(int chapterId, Dictionary < int, string> userAnswers)
+    [HttpPost("answer/{chapterId}")]
+    public async Task<ActionResult<ApiResponse<List<QuizDto>>>> AnswerQuiz(int chapterId, [FromBody] Dictionary<int, string> userAnswers)
     {
-         try
-                {
-                    var answer = await _quizService.checkAnswerAsync(chapterId, userAnswers);
-                    if (answer == null)
-                    {
-                        return NotFound(new ApiResponse <List<QuizDto>>
-                        {
-                            Success = false,
-                            Message = "Answer not found",
-        
-                        });
-                        
-                    }
-        
-                    return Ok(new ApiResponse<List<QuizDto>>
-                        {
-                            Success = true,
-                            Message = "Answer retrieved successfully",
-                            Data = answer
-                        }
-                    );
-        
-        
-        
-                }
-                catch (Exception ex)
-                {
-                    return StatusCode(500, new ApiResponse<List<QuizDto>>
-                    {
-                        Success = false,
-                        Message = "An error occured while retrieving the quiz",
-                        Errors = [ex.Message]
-                    });
-                   
-                }
-        
-    }
+        try
+        {
+            var answer = await _quizService.CheckAnswersAsync(chapterId, userAnswers);
 
-    
-    
+            return Ok(new ApiResponse<List<QuizDto>>
+            {
+                Success = true,
+                Message = "Answer retrieved successfully",
+                Data = answer
+            });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new ApiResponse<List<QuizDto>>
+            {
+                Success = false,
+                Message = "An error occurred while retrieving the quiz",
+                Errors = [ex.Message]
+            });
+        }
+    }
 }
